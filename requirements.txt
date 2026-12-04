@@ -8,3 +8,5 @@ scikit-learn==1.8.0
 joblib==1.5.3
 reportlab==4.4.10
 python-dotenv==1.0.1
+gunicorn==23.0.0
+psycopg[binary]>=3.2.0

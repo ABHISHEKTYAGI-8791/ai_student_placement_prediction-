@@ -8,6 +8,7 @@ import logging
 import os
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from extensions import db
@@ -22,6 +23,7 @@ CHARTJS_LOCAL = "js/vendor/chart.umd.min.js"      # optional offline copy (see R
 
 def create_app(config_overrides=None):
     app = Flask(__name__, instance_path=str(paths.INSTANCE_DIR))
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
     app.config.from_object(Config)
     if config_overrides:
         app.config.update(config_overrides)
@@ -111,7 +113,9 @@ app = create_app()
 
 if __name__ == "__main__":
     debug = os.environ.get("FLASK_DEBUG", "0") == "1"
-    print("\n  PlacementAI is running at  http://127.0.0.1:5000\n")
+    port = int(os.environ.get("PORT", 5000))
+    host = os.environ.get("HOST") or ("0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
+    print(f"\n  PlacementAI is running at  http://{host}:{port}\n")
     # threaded=True so a slow AI Career Assistant reply (which can take tens of seconds) does not
     # block other pages/users from being served while it's in flight.
-    app.run(host="127.0.0.1", port=5000, debug=debug, use_reloader=False, threaded=True)
+    app.run(host=host, port=port, debug=debug, use_reloader=False, threaded=True)
