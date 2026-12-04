@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge, progress, prob_tone, empty %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Welcome, {{ current_user.name.split()[0] }} 👋</h1><p>Your placement readiness at a glance.</p></div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('student.edit_profile') }}">{{ icon('edit', 16) }} Edit profile</a>
+    <a class="btn btn-outline" href="{{ url_for('chatbot.chat_page') }}">{{ icon('chat', 16) }} AI Career Assistant</a>
+    <a class="btn btn-primary" href="{{ url_for('prediction.index') }}">{{ icon('zap', 16) }} Run prediction</a>
+  </div>
+</div>
+
+{% if not ready %}
+<div class="notice mb-3">{{ icon('alert', 18) }}<span><b>Your profile is {{ completion }}% complete.</b> Fill in all academic, skill and experience fields to unlock your placement prediction and charts. <a href="{{ url_for('student.edit_profile') }}">Complete profile</a></span></div>
+{% elif stale %}
+<div class="notice info mb-3">{{ icon('info', 18) }}<span>Your profile changed after your latest prediction. <a href="{{ url_for('prediction.index') }}">Run a new prediction</a> to refresh these numbers.</span></div>
+{% endif %}
+
+<div class="grid grid-4 mb-grid">
+  <div class="card stat hover"><div class="stat-icon tone-primary">{{ icon('target', 22) }}</div><div>
+    <div class="stat-label">Placement probability</div>
+    <div class="stat-value">{{ '%.1f'|format(cards.probability) ~ '%' if cards.probability is not none else '-' }}</div>
+    <div class="stat-sub">{% if latest %}ML estimate &middot; {{ latest.created_at|dateshort }}{% else %}No prediction yet{% endif %}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon {{ 'tone-success' if latest and latest.predicted_placed else ('tone-danger' if latest else 'tone-info') }}">{{ icon('check', 22) }}</div><div>
+    <div class="stat-label">Placement status</div>
+    <div class="stat-value sm" style="margin:.35rem 0">{{ cards.status.title() if cards.status else '-' }}</div>
+    <div class="stat-sub">{% if latest %}{{ risk_badge(latest.risk_level) }}{% else %}Run your first prediction{% endif %}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon tone-warning">{{ icon('award', 22) }}</div><div>
+    <div class="stat-label">Profile strength</div>
+    <div class="stat-value">{{ cards.strength|round(0)|int if cards.strength is not none else '-' }}<small class="muted" style="font-size:.9rem">{{ '/100' if cards.strength is not none }}</small></div>
+    <div class="stat-sub">{{ cards.strength_label or 'Complete your profile' }}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon tone-info">{{ icon('layers', 22) }}</div><div>
+    <div class="stat-label">Skill score</div>
+    <div class="stat-value">{{ cards.skill_score|round(0)|int if cards.skill_score is not none else '-' }}<small class="muted" style="font-size:.9rem">{{ '/100' if cards.skill_score is not none }}</small></div>
+    <div class="stat-sub">Average of 7 skill ratings</div></div></div>
+</div>
+
+<div class="grid grid-4 mb-grid">
+  <div class="card kpi"><span>CGPA</span><b>{{ profile.cgpa|num(2) if profile.cgpa is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Projects</span><b>{{ profile.projects if profile.projects is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Internships</span><b>{{ profile.internships if profile.internships is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Certifications</span><b>{{ profile.certifications if profile.certifications is not none else '-' }}</b></div>
+</div>
+
+<div class="card card-pad mb-grid">
+  <div class="completion"><div style="flex:1">
+    <div class="flex between small mb-1"><b>Profile completion</b><span>{{ completion }}%</span></div>
+    {{ progress(completion, 'success' if completion == 100 else '') }}</div>
+    {% if completion < 100 %}<a class="btn btn-outline btn-sm" href="{{ url_for('student.edit_profile') }}">Complete</a>{% endif %}</div>
+</div>
+
+{% if ready and chart_data %}
+<div class="grid grid-2 mb-grid">
+  <div class="card card-pad"><div class="card-head"><div><h3 class="card-title">Academic performance</h3><p class="card-sub">CGPA scaled to 100 alongside percentages</p></div></div>
+    <div class="chart-box"><canvas id="academicChart"></canvas></div></div>
+  <div class="card card-pad"><div class="card-head"><div><h3 class="card-title">Skill performance</h3><p class="card-sub">Your ratings vs. typical placed-student level</p></div></div>
+    <div class="chart-box"><canvas id="skillChart"></canvas></div></div>
+  <div class="card card-pad"><div class="card-head"><div><h3 class="card-title">Projects, certifications &amp; internships</h3><p class="card-sub">You vs. average placed student in the dataset</p></div></div>
+    <div class="chart-box"><canvas id="expChart"></canvas></div></div>
+  <div class="card card-pad"><div class="card-head"><div><h3 class="card-title">Placement probability</h3><p class="card-sub">{% if latest %}Latest ML estimate{% else %}Run a prediction to see this{% endif %}</p></div></div>
+    {% if latest %}<div class="chart-box sm"><canvas id="probChart"></canvas></div>
+    <div class="chart-box xs mt-2"><canvas id="trendChart"></canvas></div>
+    {% else %}<div class="empty-state" style="padding:2rem 0"><p>No prediction yet.</p><a class="btn btn-primary btn-sm" href="{{ url_for('prediction.index') }}">Run prediction</a></div>{% endif %}</div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card card-pad"><div class="card-head"><h3 class="card-title">Skills summary</h3><a class="small" href="{{ url_for('student.skill_gap') }}">Skill gap analysis &rarr;</a></div>
+    {% if profile.programming_skills %}<div class="chips mb-2">{% for s in profile.programming_skills.split(',') if s.strip() %}<span class="chip">{{ s.strip() }}</span>{% endfor %}</div>{% endif %}
+    {% if ready %}
+      {% for label, val in [('Technical', profile.technical_skill), ('DSA', profile.dsa_skill), ('Problem solving', profile.problem_solving), ('Communication', profile.communication), ('Aptitude', profile.aptitude), ('Interview', profile.interview_skill)] %}
+      <div class="mb-1"><div class="flex between small"><span>{{ label }}</span><b>{{ val }}/10</b></div>{{ progress(val * 10) }}</div>
+      {% endfor %}
+    {% else %}<p class="muted small">Add your skill ratings in your profile to see a summary.</p>{% endif %}</div>
+  <div class="card card-pad"><div class="card-head"><h3 class="card-title">Latest prediction</h3>{% if latest %}<a class="small" href="{{ url_for('prediction.detail', prediction_id=latest.id) }}">View details &rarr;</a>{% endif %}</div>
+    {% if latest %}
+      <div class="status-big {{ 'ok' if latest.predicted_placed else 'bad' }}">{{ latest.status }}</div>
+      <div class="meta-row"><span>Probability<b>{{ '%.1f'|format(latest.probability) }}%</b></span><span>Model<b>{{ latest.model_name }}</b></span><span>Date<b>{{ latest.created_at|datefmt }}</b></span></div>
+      <p class="small muted mt-2">This is an ML estimate from a synthetic demonstration dataset, not a guarantee.</p>
+      <div class="flex gap-2 wrap"><a class="btn btn-outline btn-sm" href="{{ url_for('student.report', prediction_id=latest.id) }}">{{ icon('file', 15) }} Report</a><a class="btn btn-outline btn-sm" href="{{ url_for('student.simulator') }}">{{ icon('sliders', 15) }} What-if</a></div>
+    {% else %}
+      <p class="muted">You have not run a prediction yet.</p><a class="btn btn-primary btn-sm" href="{{ url_for('prediction.index') }}">Run your first prediction</a>
+    {% endif %}</div>
+</div>
+{% endblock %}
+
+{% block chartjs %}{% if ready and chart_data %}<script src="{{ chartjs_src }}"></script>{% endif %}{% endblock %}
+{% block scripts %}
+{% if ready and chart_data %}
+<script id="dash-data" type="application/json">{{ chart_data|tojson }}</script>
+<script>
+(function () {
+  var d = PA.data("dash-data"), C = PA.C;
+  PA.bar("academicChart", d.academic.labels, [{ label: "Score", data: d.academic.values,
+        backgroundColor: [C.primary, C.accent, C.violet, C.success] }], { max: 100 });
+  PA.radar("skillChart", d.skills.labels, [
+    { label: "You", data: d.skills.current, backgroundColor: "rgba(79,70,229,.25)", borderColor: C.primary, borderWidth: 2 },
+    { label: "Target", data: d.skills.target, backgroundColor: "rgba(6,182,212,.10)", borderColor: C.accent, borderDash: [5, 4], borderWidth: 2 }], 10);
+  PA.bar("expChart", d.experience.labels, [
+    { label: "You", data: d.experience.yours, backgroundColor: C.primary },
+    { label: "Avg placed student", data: d.experience.placed_avg, backgroundColor: C.light }]);
+  if (d.probability !== null) {
+    PA.gauge("probChart", d.probability, PA.colorForProbability(d.probability));
+    if (d.history.values.length > 1) PA.line("trendChart", d.history.labels, [{ label: "Probability %", data: d.history.values, borderColor: C.primary, backgroundColor: "rgba(79,70,229,.1)", fill: true }], { min: 0, max: 100 });
+    else PA.emptyNote("trendChart", "Run more predictions to see your trend.");
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

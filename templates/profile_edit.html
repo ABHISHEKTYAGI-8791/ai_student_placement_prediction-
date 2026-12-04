@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile{% endblock %}
+{% macro num(key, hint='') %}
+{% set spec = specs[key] %}
+<div class="field"><label for="{{ key }}">{{ spec.label }}{% if spec.unit %} <span class="muted">({{ spec.unit }})</span>{% endif %}</label>
+  <input class="input {{ 'invalid' if errors.get(key) }}" id="{{ key }}" name="{{ key }}" type="number" inputmode="decimal" min="{{ spec.min }}" max="{{ spec.max }}" step="{{ spec.step }}" value="{{ form.get(key, '') }}">
+  {% if errors.get(key) %}<span class="field-error">{{ errors[key] }}</span>{% else %}<span class="help">{{ spec.min }} to {{ spec.max }}{{ ' - ' ~ hint if hint }}</span>{% endif %}</div>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>Edit profile</h1><p>Fill everything in to unlock predictions. Ratings are on a 1-10 scale (be honest: 5 is average).</p></div></div>
+<form method="post" novalidate data-loading="Saving...">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card card-pad form-section"><h3 class="card-title mb-2">Personal</h3>
+    <div class="form-grid">
+      <div class="field"><label for="name">Full name</label><input class="input {{ 'invalid' if errors.get('name') }}" id="name" name="name" value="{{ form.get('name','') }}" required>{% if errors.get('name') %}<span class="field-error">{{ errors['name'] }}</span>{% endif %}</div>
+      <div class="field"><label>Email</label><input class="input" value="{{ user.email }}" disabled><span class="help">Email is your login and cannot be changed.</span></div>
+      <div class="field"><label for="phone">Phone</label><input class="input {{ 'invalid' if errors.get('phone') }}" id="phone" name="phone" value="{{ form.get('phone','') }}" placeholder="9876543210">{% if errors.get('phone') %}<span class="field-error">{{ errors['phone'] }}</span>{% endif %}</div>
+      <div class="field"><label for="gender">Gender</label><select class="select" id="gender" name="gender"><option value="">Select</option>{% for g in genders %}<option value="{{ g }}" {{ 'selected' if form.get('gender')==g }}>{{ g }}</option>{% endfor %}</select>{% if errors.get('gender') %}<span class="field-error">{{ errors['gender'] }}</span>{% endif %}</div>
+      <div class="field"><label for="department">Department</label><select class="select" id="department" name="department"><option value="">Select</option>{% for d in departments %}<option value="{{ d }}" {{ 'selected' if form.get('department')==d }}>{{ d }}</option>{% endfor %}</select>{% if errors.get('department') %}<span class="field-error">{{ errors['department'] }}</span>{% endif %}</div>
+      <div class="field"><label for="graduation_year">Graduation year</label><select class="select" id="graduation_year" name="graduation_year"><option value="">Select</option>{% for y in years %}<option value="{{ y }}" {{ 'selected' if form.get('graduation_year')|string==y|string }}>{{ y }}</option>{% endfor %}</select>{% if errors.get('graduation_year') %}<span class="field-error">{{ errors['graduation_year'] }}</span>{% endif %}</div>
+    </div></div>
+
+  <div class="card card-pad form-section"><h3 class="card-title mb-2">Academic</h3>
+    <div class="form-grid">{{ num('cgpa') }}{{ num('tenth_percentage') }}{{ num('twelfth_percentage') }}{{ num('backlogs', 'active backlogs') }}{{ num('attendance') }}</div></div>
+
+  <div class="card card-pad form-section"><h3 class="card-title mb-2">Skills</h3>
+    <div class="field mb-2"><label for="programming_skills">Programming skills</label>
+      <input class="input {{ 'invalid' if errors.get('programming_skills') }}" id="programming_skills" name="programming_skills" value="{{ form.get('programming_skills','') }}" placeholder="Python, Java, SQL, JavaScript">
+      {% if errors.get('programming_skills') %}<span class="field-error">{{ errors['programming_skills'] }}</span>{% else %}<span class="help">Comma-separated languages / tools.</span>{% endif %}</div>
+    <div class="form-grid">{{ num('programming_rating') }}{{ num('technical_skill') }}{{ num('communication') }}{{ num('aptitude') }}{{ num('dsa_skill') }}{{ num('problem_solving') }}{{ num('interview_skill') }}</div></div>
+
+  <div class="card card-pad form-section"><h3 class="card-title mb-2">Experience</h3>
+    <div class="form-grid">{{ num('internships') }}{{ num('projects') }}{{ num('certifications') }}{{ num('hackathons') }}{{ num('work_experience_months') }}</div></div>
+
+  <div class="flex gap-2"><button class="btn btn-primary btn-lg" type="submit">Save profile</button><a class="btn btn-outline btn-lg" href="{{ url_for('student.profile') }}">Cancel</a></div>
+</form>
+{% endblock %}

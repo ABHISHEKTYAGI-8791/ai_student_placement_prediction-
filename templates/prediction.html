@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty %}
+{% block title %}Run Prediction{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Run placement prediction</h1><p>The active model estimates your placement probability from your saved profile.</p></div></div>
+
+{% if missing %}
+{% call empty('alert', 'Your profile is incomplete', 'Fill in the following before you can run a prediction: ' ~ missing|join(', ') ~ '.') %}
+<a class="btn btn-primary" href="{{ url_for('student.edit_profile') }}">Complete profile</a>
+{% endcall %}
+{% elif not model_ready %}
+{% call empty('cpu', 'Model not available', 'The prediction model has not been trained yet. Please ask an administrator to train it from the Datasets or Models page.') %}{% endcall %}
+{% else %}
+<div class="grid grid-main">
+  <div class="card card-pad">
+    <div class="card-head"><h3 class="card-title">Your current profile inputs</h3><a class="small" href="{{ url_for('student.edit_profile') }}">Edit</a></div>
+    {% for group, rows in inputs.items() %}
+    <h4 class="mt-2">{{ group }}</h4>
+    <div class="kv mb-2">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('prediction.run') }}" data-loading="Predicting...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('zap', 18) }} Run prediction</button>
+    </form>
+  </div>
+  <div class="card card-pad">
+    <h3 class="card-title mb-2">About the model</h3>
+    {% if meta %}
+    <dl class="kv"><dt>Active model</dt><dd>{{ meta.active_model }}</dd><dt>Trained on</dt><dd>{{ meta.preprocessing.rows_after_cleaning }} rows</dd>
+    <dt>Cross-validated F1</dt><dd>{{ '%.1f'|format(meta.models[meta.active_model].cv_f1_mean * 100) }}%</dd>
+    <dt>Test accuracy</dt><dd>{{ '%.1f'|format(meta.models[meta.active_model].accuracy * 100) }}%</dd></dl>
+    {% endif %}
+    <div class="notice mt-2">{{ icon('info', 16) }}<span>This is a machine-learning <b>estimate</b> from a synthetic demonstration dataset — not a guarantee of any real placement outcome.</span></div>
+    {% if latest %}<p class="small muted mt-2">Your previous prediction: <b>{{ '%.1f'|format(latest.probability) }}%</b> on {{ latest.created_at|dateshort }}. <a href="{{ url_for('prediction.detail', prediction_id=latest.id) }}">View</a></p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

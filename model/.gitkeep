@@ -1,0 +1,3 @@
+This folder is populated automatically the first time the app runs (trained_model.pkl, preprocessing.pkl,
+all_models.pkl, metrics.json). It is intentionally empty in the delivered project so the model is always
+trained fresh with the scikit-learn version installed on your machine.

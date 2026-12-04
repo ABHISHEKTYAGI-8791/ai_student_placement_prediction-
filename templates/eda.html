@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty %}
+{% block title %}EDA Insights{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Exploratory data analysis</h1><p>{% if dataset %}Computed on <b>{{ dataset.name }}</b> ({{ dataset.n_rows }} rows){% endif %}</p></div></div>
+{% if error %}
+{% call empty('database', 'No dataset available', error) %}{% endcall %}
+{% else %}
+<div class="grid grid-4 mb-grid">
+  <div class="card kpi"><span>Total students</span><b>{{ eda.summary.rows }}</b></div>
+  <div class="card kpi"><span>Placement rate</span><b>{{ eda.summary.placed_rate }}%</b></div>
+  <div class="card kpi"><span>Avg CGPA (placed)</span><b>{{ eda.summary.avg_cgpa_placed }}</b></div>
+  <div class="card kpi"><span>Avg CGPA (not placed)</span><b>{{ eda.summary.avg_cgpa_not_placed }}</b></div>
+</div>
+<div class="grid grid-2 mb-grid">
+  <div class="card card-pad"><h3 class="card-title mb-2">Placement distribution</h3><div class="chart-box sm"><canvas id="distChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">CGPA distribution by outcome</h3><div class="chart-box sm"><canvas id="cgpaChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Placement rate vs. internships</h3><div class="chart-box sm"><canvas id="internChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Placement rate vs. projects</h3><div class="chart-box sm"><canvas id="projChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Placement rate vs. certifications</h3><div class="chart-box sm"><canvas id="certChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Average skill rating by outcome</h3><div class="chart-box sm"><canvas id="skillChart"></canvas></div></div>
+</div>
+<div class="card card-pad mb-grid"><h3 class="card-title mb-2">Correlation with placement</h3><div class="chart-box lg"><canvas id="corrChart"></canvas></div></div>
+<div class="card card-pad"><h3 class="card-title mb-2">Correlation heatmap</h3><p class="xs muted mb-2">Pearson correlation between every numeric feature and the outcome.</p>
+  <div class="heat-wrap"><table class="heat" id="heatmap"></table></div></div>
+{% endif %}
+{% endblock %}
+{% block chartjs %}{% if not error %}<script src="{{ chartjs_src }}"></script>{% endif %}{% endblock %}
+{% block scripts %}
+{% if not error %}
+<script id="eda-data" type="application/json">{{ eda|tojson }}</script>
+<script>
+(function () {
+  var d = PA.data("eda-data"), C = PA.C;
+  PA.doughnut("distChart", d.distribution.labels, d.distribution.values, [C.success, C.danger]);
+  PA.bar("cgpaChart", d.cgpa.labels, [
+    { label: "Placed", data: d.cgpa.placed, backgroundColor: C.success },
+    { label: "Not placed", data: d.cgpa.not_placed, backgroundColor: C.danger }], { stacked: true });
+  PA.bar("internChart", d.internships.labels, [{ label: "Placement rate %", data: d.internships.rates, backgroundColor: C.primary }], { max: 100 });
+  PA.bar("projChart", d.projects.labels, [{ label: "Placement rate %", data: d.projects.rates, backgroundColor: C.accent }], { max: 100 });
+  PA.bar("certChart", d.certifications.labels, [{ label: "Placement rate %", data: d.certifications.rates, backgroundColor: C.violet }], { max: 100 });
+  PA.bar("skillChart", d.skill_avg.labels, [
+    { label: "Placed", data: d.skill_avg.placed, backgroundColor: C.success },
+    { label: "Not placed", data: d.skill_avg.not_placed, backgroundColor: C.danger }], { max: 10 });
+  PA.bar("corrChart", d.target_corr.labels, [{ label: "Correlation with placement", data: d.target_corr.values,
+    backgroundColor: d.target_corr.values.map(function (v) { return v >= 0 ? C.primary : C.danger; }) }], { horizontal: true });
+
+  // Heatmap (plain table, colour-coded - always renders even without Chart.js)
+  var m = d.correlation.matrix, labels = d.correlation.labels, table = document.getElementById("heatmap");
+  function colorFor(v) {
+    var a = Math.min(1, Math.abs(v));
+    return v >= 0 ? "rgba(79,70,229," + (0.12 + a * 0.7) + ")" : "rgba(220,38,38," + (0.12 + a * 0.7) + ")";
+  }
+  var thead = "<tr><th></th>" + labels.map(function (l) { return "<th class='col'>" + l + "</th>"; }).join("") + "</tr>";
+  var body = labels.map(function (rowLabel, i) {
+    return "<tr><th>" + rowLabel + "</th>" + m[i].map(function (v) {
+      return "<td style='background:" + colorFor(v) + ";color:" + (Math.abs(v) > 0.55 ? "#fff" : "#0f172a") + "'>" + v.toFixed(2) + "</td>";
+    }).join("") + "</tr>";
+  }).join("");
+  table.innerHTML = thead + body;
+})();
+</script>
+{% endif %}
+{% endblock %}

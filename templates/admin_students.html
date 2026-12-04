@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, progress, empty %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Students</h1><p>{{ total }} registered student(s).</p></div></div>
+<form method="get" class="card card-pad mb-grid"><div class="flex gap-2"><input class="input" name="q" value="{{ q }}" placeholder="Search by name, email or department...">
+  <button class="btn btn-primary" type="submit">{{ icon('search', 16) }} Search</button>{% if q %}<a class="btn btn-outline" href="{{ url_for('admin.students') }}">Clear</a>{% endif %}</div></form>
+{% if not rows %}
+{% call empty('users', 'No students found', 'No students match your search yet.') %}{% endcall %}
+{% else %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>CGPA</th><th>Completion</th><th>Latest prediction</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.user.name }}</td><td class="small muted">{{ r.user.email }}</td><td class="small">{{ r.profile.department if r.profile else '-' }}</td>
+    <td class="num">{{ r.profile.cgpa|num(2) if r.profile and r.profile.cgpa is not none else '-' }}</td>
+    <td style="min-width:120px">{{ progress(r.completion) }}<span class="xs muted">{{ r.completion }}%</span></td>
+    <td>{% if r.latest %}{{ status_badge(r.latest.predicted_placed) }} <span class="small muted">{{ '%.0f'|format(r.latest.probability) }}%</span>{% else %}<span class="muted small">None</span>{% endif %}</td>
+    <td class="text-right"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.student_detail', user_id=r.user.id) }}">{{ icon('eye', 14) }} View</a></td>
+  </tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty, priority_badge %}
+{% block title %}Career Guide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Career guide &amp; recommendations</h1><p>Personalised suggestions and role fit based on your profile.</p></div></div>
+{% if not ready %}
+{% call empty('briefcase', 'Complete your profile first', 'We need your full profile to generate personalised recommendations.') %}<a class="btn btn-primary" href="{{ url_for('student.edit_profile') }}">Complete profile</a>{% endcall %}
+{% else %}
+<div class="grid grid-main">
+  <div class="card card-pad">
+    <h3 class="card-title mb-2">Personalised recommendations</h3>
+    <div class="rec-list">{% for r in recs %}<div class="rec-item p-{{ r.priority }}"><div style="flex:1"><div class="flex center-y gap-2 mb-1">{{ priority_badge(r.priority) }}<h4>{{ r.title }}</h4></div><p>{{ r.detail }}</p>{% if r.impact %}<span class="impact">Model estimate: about +{{ r.impact }} pts if achieved</span>{% endif %}</div></div>{% endfor %}</div>
+  </div>
+  <div class="card card-pad">
+    <h3 class="card-title mb-2">Career role fit</h3><p class="xs muted mb-2">A simple rule-based match using your skill ratings (not the ML model).</p>
+    {% for c in careers %}
+    <div class="mb-2"><div class="flex between small mb-1"><b>{{ c.role }}</b><span>{{ c.match }}%</span></div>
+      <div class="progress"><div class="progress-bar" style="width:{{ c.match }}%"></div></div>
+      <p class="xs muted mt-1">{{ c.focus }}</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

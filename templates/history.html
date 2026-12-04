@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge, empty %}
+{% block title %}Prediction History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Prediction history</h1><p>Every prediction you have run, with date, probability and inputs.</p></div>
+  {% if items %}<div class="page-actions"><form method="post" action="{{ url_for('prediction.clear_history') }}" data-confirm="Delete ALL of your prediction history? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger-outline btn-sm" type="submit">{{ icon('trash', 15) }} Clear history</button></form></div>{% endif %}
+</div>
+{% if not items %}
+{% call empty('clock', 'No predictions yet', 'Run your first prediction to start building your history and trend chart.') %}<a class="btn btn-primary" href="{{ url_for('prediction.index') }}">Run prediction</a>{% endcall %}
+{% else %}
+{% if trend['values']|length > 1 %}<div class="card card-pad mb-grid"><h3 class="card-title mb-2">Probability trend</h3><div class="chart-box sm"><canvas id="trendChart"></canvas></div></div>{% endif %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Date</th><th>Status</th><th>Probability</th><th>Risk</th><th>Input summary</th><th>Model</th><th></th></tr></thead>
+  <tbody>{% for item in items %}<tr>
+    <td>{{ item.p.created_at|datefmt }}</td><td>{{ status_badge(item.p.predicted_placed) }}</td>
+    <td class="num">{{ '%.1f'|format(item.p.probability) }}%</td><td>{{ risk_badge(item.p.risk_level) }}</td>
+    <td class="small muted">{{ item.summary }}</td><td class="small">{{ item.p.model_name }}</td>
+    <td class="text-right"><div class="flex gap-1 wrap" style="justify-content:flex-end">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('prediction.detail', prediction_id=item.p.id) }}">{{ icon('eye', 14) }} View</a>
+      <form method="post" action="{{ url_for('prediction.delete', prediction_id=item.p.id) }}" data-confirm="Delete this prediction?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit" title="Delete">{{ icon('trash', 14) }}</button></form>
+    </div></td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}
+{% block chartjs %}{% if trend['values']|length > 1 %}<script src="{{ chartjs_src }}"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if trend['values']|length > 1 %}<script>PA.line("trendChart", {{ trend.labels|tojson }}, [{ label: "Probability %", data: {{ trend['values']|tojson }}, borderColor: PA.C.primary, backgroundColor: "rgba(79,70,229,.1)", fill: true }], { min: 0, max: 100 });</script>{% endif %}{% endblock %}

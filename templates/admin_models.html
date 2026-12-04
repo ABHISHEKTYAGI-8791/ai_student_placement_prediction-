@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty %}
+{% block title %}Models & Metrics{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Model comparison &amp; evaluation</h1><p>{% if dataset %}Latest training run on <b>{{ dataset.name }}</b>{% endif %}</p></div>
+  <div class="page-actions"><form method="post" action="{{ url_for('admin.retrain') }}" data-confirm="Retrain all 4 models on the active dataset?" data-loading="Training...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">{{ icon('refresh', 16) }} Retrain on active dataset</button></form></div></div>
+
+{% if not rows %}
+{% call empty('cpu', 'No trained models yet', 'Upload and train on a dataset from the Datasets page to see model comparisons here.') %}<a class="btn btn-primary" href="{{ url_for('admin.datasets') }}">Go to datasets</a>{% endcall %}
+{% else %}
+<div class="notice mb-3">{{ icon('info', 18) }}<span>The active model is chosen by the best <b>cross-validated F1 score</b> (not accuracy alone) - ties are broken by the smallest train/test accuracy gap. {{ meta.selection_reason if meta }}</span></div>
+
+<div class="card card-pad mb-grid"><h3 class="card-title mb-2">Metric comparison</h3><div class="chart-box"><canvas id="metricChart"></canvas></div></div>
+
+<div class="card mb-grid"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">ROC-AUC</th><th class="num">CV F1 (mean±std)</th><th class="num">Train/Test gap</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr class="{{ 'best-row' if r.is_active }}">
+    <td><b>{{ r.model_name }}</b>{% if r.is_active %}<span class="badge badge-success" style="margin-left:.4rem">Active</span>{% endif %}</td>
+    <td class="num">{{ '%.1f'|format(r.accuracy*100) }}%</td><td class="num">{{ '%.1f'|format(r.precision*100) }}%</td><td class="num">{{ '%.1f'|format(r.recall*100) }}%</td>
+    <td class="num">{{ '%.1f'|format(r.f1*100) }}%</td><td class="num">{{ '%.1f'|format(r.roc_auc*100) }}%</td>
+    <td class="num">{{ '%.1f'|format(r.cv_f1_mean*100) }}% ± {{ '%.1f'|format(r.cv_f1_std*100) }}</td>
+    <td class="num">{{ '%+.1f'|format((r.train_accuracy - r.accuracy)*100) }}%</td>
+    <td class="text-right">{% if not r.is_active %}<form method="post" action="{{ url_for('admin.activate_model') }}" data-confirm="Use '{{ r.model_name }}' for predictions?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="model_name" value="{{ r.model_name }}">
+      <button class="btn btn-outline btn-sm" type="submit">Set active</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div></div>
+
+<div class="grid grid-2 mb-grid">
+  {% for r in rows %}
+  <div class="card card-pad"><div class="card-head"><h3 class="card-title">{{ r.model_name }}</h3>{% if r.is_active %}<span class="badge badge-success">Active</span>{% endif %}</div>
+    <p class="small muted mb-1">Confusion matrix (test set, {{ r.n_test }} students)</p>
+    <div class="cm"><div class="h"></div><div class="h">Pred: Not placed</div><div class="h">Pred: Placed</div>
+      <div class="h">Actual: Not placed</div><div class="good">{{ r.tn }}</div><div class="bad">{{ r.fp }}</div>
+      <div class="h">Actual: Placed</div><div class="bad">{{ r.fn }}</div><div class="good">{{ r.tp }}</div></div>
+    {% if charts.importance.get(r.model_name) %}<p class="small muted mt-2 mb-1">Top feature importance</p>
+    {% for feat, val in charts.importance[r.model_name].items() %}<div class="mb-1"><div class="flex between xs"><span>{{ charts.feature_labels.get(feat, feat) }}</span><span>{{ '%.0f'|format(val*100) }}%</span></div><div class="progress"><div class="progress-bar" style="width:{{ val*100 }}%"></div></div></div>{% endfor %}{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card"><div class="card-head" style="padding:1.1rem 1.25rem 0"><h3 class="card-title">Training run history</h3></div>
+<div class="table-wrap"><table class="table"><thead><tr><th>Trained at</th><th>Dataset</th><th>Active model</th><th>Best CV F1</th></tr></thead>
+<tbody>{% for run in runs %}<tr><td>{{ run.trained_at|datefmt }}</td><td>{{ run.dataset.name if run.dataset else '-' }}</td><td>{{ run.active }}</td><td class="num">{{ '%.1f'|format(run.best_cv.cv_f1_mean*100) }}%</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}
+{% block chartjs %}{% if rows %}<script src="{{ chartjs_src }}"></script>{% endif %}{% endblock %}
+{% block scripts %}
+{% if rows %}
+<script>
+(function () {
+  var C = PA.C, m = {{ charts.metrics|tojson }};
+  PA.bar("metricChart", {{ charts.labels|tojson }}, [
+    { label: "Accuracy", data: m.Accuracy, backgroundColor: C.primary },
+    { label: "Precision", data: m.Precision, backgroundColor: C.accent },
+    { label: "Recall", data: m.Recall, backgroundColor: C.violet },
+    { label: "F1 Score", data: m["F1 Score"], backgroundColor: C.success },
+    { label: "ROC-AUC", data: m["ROC-AUC"], backgroundColor: C.warning }], { max: 100 });
+})();
+</script>
+{% endif %}
+{% endblock %}

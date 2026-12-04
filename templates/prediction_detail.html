@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge, priority_badge %}
+{% block title %}Prediction Result{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Prediction result</h1><p>{{ p.created_at|datefmt }}{% if admin_view and owner %} &middot; {{ owner.name }} ({{ owner.email }}){% endif %}</p></div>
+  <div class="page-actions">
+    {% if not admin_view %}<a class="btn btn-outline" href="{{ url_for('student.report', prediction_id=p.id) }}">{{ icon('file', 16) }} Report</a>
+    <form method="post" action="{{ url_for('prediction.delete', prediction_id=p.id) }}" data-confirm="Delete this prediction from your history?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger-outline" type="submit">{{ icon('trash', 16) }} Delete</button></form>
+    {% else %}<a class="btn btn-outline" href="{{ url_for('admin.predictions') }}">Back to predictions</a>{% endif %}
+  </div>
+</div>
+
+<div class="card card-pad mb-grid">
+  <div class="hero-result">
+    <div>
+      <div class="status-big {{ 'ok' if p.predicted_placed else 'bad' }}">{{ p.status }}</div>
+      <div class="meta-row"><span>Probability<b>{{ '%.1f'|format(p.probability) }}%</b></span><span>Risk<b>{{ risk_badge(p.risk_level) }}</b></span><span>Model<b>{{ p.model_name }}</b></span></div>
+      <div class="notice mt-2">{{ icon('info', 16) }}<span>{{ disclaimer }}</span></div>
+    </div>
+    <div><canvas id="probGauge"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-grid">
+  <div class="card card-pad"><h3 class="card-title mb-2">{{ icon('trend', 16) }} Strengths (pushing the estimate up)</h3>
+    {% if factors.strengths %}<ul class="factor-list pos">{% for f in factors.strengths %}<li><span>{{ f.text }}</span><span class="pts">+{{ f.impact }} pts</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">No single factor stands out strongly.</p>{% endif %}</div>
+  <div class="card card-pad"><h3 class="card-title mb-2">{{ icon('alert', 16) }} Areas pulling the estimate down</h3>
+    {% if factors.weaknesses %}<ul class="factor-list neg">{% for f in factors.weaknesses %}<li><span>{{ f.text }}</span><span class="pts">{{ f.impact }} pts</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">No major weaknesses detected.</p>{% endif %}</div>
+</div>
+
+<div class="card card-pad mb-grid">
+  <h3 class="card-title mb-2">Input profile summary</h3>
+  <div class="grid grid-4">{% for group, rows in input_groups.items() %}<div><h4>{{ group }}</h4><dl class="kv">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl></div>{% endfor %}</div>
+</div>
+
+<div class="card card-pad">
+  <h3 class="card-title mb-2">Personalised recommendations</h3>
+  <div class="rec-list">{% for r in recs %}<div class="rec-item p-{{ r.priority }}"><div style="flex:1"><div class="flex center-y gap-2 mb-1">{{ priority_badge(r.priority) }}<h4>{{ r.title }}</h4></div><p>{{ r.detail }}</p>{% if r.impact %}<span class="impact">Model estimate: about +{{ r.impact }} pts if achieved</span>{% endif %}</div></div>{% endfor %}</div>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ chartjs_src }}"></script>{% endblock %}
+{% block scripts %}<script>PA.gauge("probGauge", {{ p.probability }}, PA.colorForProbability({{ p.probability }}));</script>{% endblock %}

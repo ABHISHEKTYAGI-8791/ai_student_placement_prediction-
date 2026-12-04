@@ -1,0 +1,27 @@
+{# Reusable template macros: icons, badges, progress bars #}
+{% macro status_badge(predicted_placed) -%}
+{% if predicted_placed %}<span class="badge badge-success">{{ icon('check', 13) }} Likely placed</span>{% else %}<span class="badge badge-danger">{{ icon('alert', 13) }} Likely not placed</span>{% endif %}
+{%- endmacro %}
+
+{% macro risk_badge(level) -%}
+<span class="badge {{ {'Low':'badge-success','Medium':'badge-warning','High':'badge-danger'}.get(level,'badge-muted') }}">{{ level }} risk</span>
+{%- endmacro %}
+
+{% macro priority_badge(level) -%}
+<span class="badge {{ {'High':'badge-danger','Medium':'badge-warning','Low':'badge-info'}.get(level,'badge-muted') }}">{{ level }}</span>
+{%- endmacro %}
+
+{% macro progress(value, tone='') -%}
+<div class="progress" role="progressbar" aria-valuenow="{{ value|round|int }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{ tone }}" style="width: {{ [[value,0]|max,100]|min }}%"></div></div>
+{%- endmacro %}
+
+{% macro prob_tone(p) -%}{{ 'success' if p >= 70 else ('warning' if p >= 40 else 'danger') }}{%- endmacro %}
+
+{% macro empty(icon_name, title, text) -%}
+<div class="empty-state card card-pad">
+  <div class="empty-icon">{{ icon(icon_name, 28) }}</div>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {{ caller() if caller else '' }}
+</div>
+{%- endmacro %}

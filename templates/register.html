@@ -1,0 +1,47 @@
+{% extends 'auth_base.html' %}
+{% block title %}Register{% endblock %}
+{% block body %}
+{% macro err(name) %}{% if errors.get(name) %}<span class="field-error">{{ errors[name] }}</span>{% endif %}{% endmacro %}
+<div class="auth-layout">
+  <section class="auth-side">
+    <a class="flex center-y gap-2" href="{{ url_for('main.index') }}" style="color:#fff;font-weight:800;font-size:1.2rem"><span class="brand-mark">{{ icon('trend', 20) }}</span> {{ app_short_name }}</a>
+    <h1>Create your student account</h1>
+    <p>It takes a minute. Then complete your profile to get your first placement estimate.</p>
+    <ul>
+      <li>{{ icon('lock', 20) }} Passwords are stored as secure hashes</li>
+      <li>{{ icon('shield', 20) }} You can only see your own data</li>
+      <li>{{ icon('info', 20) }} Predictions are educational ML estimates</li>
+    </ul>
+  </section>
+  <section class="auth-main">
+    <div class="auth-card" style="max-width:520px">
+      {% include 'partials/_flash.html' %}
+      <div class="card card-pad">
+        <h2>Register</h2>
+        <form method="post" novalidate data-loading="Creating account...">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-grid" style="grid-template-columns:1fr 1fr">
+            <div class="field" style="grid-column:1/-1"><label for="name">Full name <span class="req">*</span></label>
+              <input class="input {{ 'invalid' if errors.get('name') }}" id="name" name="name" value="{{ values.get('name','') }}" required>{{ err('name') }}</div>
+            <div class="field" style="grid-column:1/-1"><label for="email">Email <span class="req">*</span></label>
+              <input class="input {{ 'invalid' if errors.get('email') }}" id="email" name="email" type="email" value="{{ values.get('email','') }}" required>{{ err('email') }}</div>
+            <div class="field"><label for="department">Department</label>
+              <select class="select {{ 'invalid' if errors.get('department') }}" id="department" name="department"><option value="">Select</option>
+              {% for d in departments %}<option value="{{ d }}" {{ 'selected' if values.get('department')==d }}>{{ d }}</option>{% endfor %}</select>{{ err('department') }}</div>
+            <div class="field"><label for="graduation_year">Graduation year</label>
+              <select class="select {{ 'invalid' if errors.get('graduation_year') }}" id="graduation_year" name="graduation_year"><option value="">Select</option>
+              {% for y in years %}<option value="{{ y }}" {{ 'selected' if values.get('graduation_year')|string==y|string }}>{{ y }}</option>{% endfor %}</select>{{ err('graduation_year') }}</div>
+            <div class="field"><label for="password">Password <span class="req">*</span></label>
+              <input class="input {{ 'invalid' if errors.get('password') }}" id="password" name="password" type="password" autocomplete="new-password" required>
+              {{ err('password') }}<span class="help">8+ characters with a letter and a number.</span></div>
+            <div class="field"><label for="confirm_password">Confirm password <span class="req">*</span></label>
+              <input class="input {{ 'invalid' if errors.get('confirm_password') }}" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>{{ err('confirm_password') }}</div>
+          </div>
+          <button class="btn btn-primary btn-block mt-2" type="submit">Create account</button>
+        </form>
+        <p class="small muted mt-2 text-center">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

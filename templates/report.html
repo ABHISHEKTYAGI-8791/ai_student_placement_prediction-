@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, priority_badge, empty %}
+{% block title %}Placement Report{% endblock %}
+{% block content %}
+{% if not ctx %}
+{% call empty('file', 'No report available', 'Run a prediction first to generate your report.') %}<a class="btn btn-primary" href="{{ url_for('prediction.index') }}">Run prediction</a>{% endcall %}
+{% else %}
+<div class="page-head no-print">
+  <div><h1>Placement report</h1><p>Printable summary of your profile and prediction.</p></div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="{{ url_for('student.report_pdf', prediction_id=ctx.prediction.id) }}">{{ icon('download', 16) }} Download PDF</a>
+    <button class="btn btn-primary" type="button" data-print>{{ icon('printer', 16) }} Print report</button>
+  </div>
+</div>
+<div class="report-sheet">
+  <div class="report-head">
+    <div><h1 style="margin-bottom:.1rem">Placement Prediction Report</h1><p class="muted small">{{ app_name }}</p></div>
+    <div class="text-right"><span class="brand-mark" style="display:inline-flex">{{ icon('trend', 20) }}</span></div>
+  </div>
+  <div class="report-summary">
+    <div><span>Status</span><b>{{ ctx.prediction.status }}</b></div>
+    <div><span>Probability</span><b>{{ '%.1f'|format(ctx.prediction.probability) }}%</b></div>
+    <div><span>Risk level</span><b>{{ ctx.prediction.risk_level }}</b></div>
+    <div><span>Date</span><b>{{ ctx.prediction.created_at|dateshort }}</b></div>
+  </div>
+
+  <h2>Student information</h2>
+  <div class="kv"><dt>Name</dt><dd>{{ ctx.student.name }}</dd><dt>Email</dt><dd>{{ ctx.student.email }}</dd>
+    <dt>Department</dt><dd>{{ ctx.student.department or '-' }}</dd><dt>Graduation year</dt><dd>{{ ctx.student.graduation_year or '-' }}</dd>
+    <dt>Programming skills</dt><dd>{{ ctx.student.programming_skills or '-' }}</dd></div>
+
+  <h2>Academic &amp; profile details</h2>
+  <div class="grid grid-4">{% for group, rows in ctx.input_groups.items() %}<div><h4>{{ group }}</h4><dl class="kv">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl></div>{% endfor %}</div>
+
+  <h2>Key factors</h2>
+  <div class="grid grid-2">
+    <div><h4>Strengths</h4><ul class="factor-list pos">{% for f in ctx.factors.strengths %}<li><span>{{ f.text }}</span><span class="pts">+{{ f.impact }}</span></li>{% else %}<li class="muted small">None significant</li>{% endfor %}</ul></div>
+    <div><h4>Weaknesses</h4><ul class="factor-list neg">{% for f in ctx.factors.weaknesses %}<li><span>{{ f.text }}</span><span class="pts">{{ f.impact }}</span></li>{% else %}<li class="muted small">None significant</li>{% endfor %}</ul></div>
+  </div>
+
+  <h2>Skill gap analysis</h2>
+  {% for s in ctx.skill_gap.skills %}<div class="skill-row"><div><b>{{ s.name }}</b></div><div class="gap-track"><div class="gap-fill" style="width:{{ s.percent }}%"></div></div><div class="text-right small">{{ s.current }}/{{ s.target }}</div></div>{% endfor %}
+
+  <h2>Recommendations</h2>
+  <div class="rec-list">{% for r in ctx.recommendations %}<div class="rec-item p-{{ r.priority }}"><div><div class="flex center-y gap-2 mb-1">{{ priority_badge(r.priority) }}<h4>{{ r.title }}</h4></div><p>{{ r.detail }}</p></div></div>{% endfor %}</div>
+
+  <h2>Suggested career roles</h2>
+  {% for c in ctx.careers %}<div class="mb-1"><div class="flex between small"><span>{{ c.role }}</span><b>{{ c.match }}%</b></div><div class="progress"><div class="progress-bar" style="width:{{ c.match }}%"></div></div></div>{% endfor %}
+
+  <div class="notice mt-3"><span>{{ icon('info', 16) }}</span><span><b>Disclaimer:</b> This report is a machine-learning estimate trained on a synthetic demonstration dataset. It is intended for educational / project demonstration only and is <b>not</b> a guarantee of any real placement outcome. Generated on {{ ctx.generated_at|datefmt }}.</span></div>
+</div>
+{% endif %}
+{% endblock %}

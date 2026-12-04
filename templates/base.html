@@ -1,0 +1,113 @@
+{% macro nav(endpoints, label, icon_name, url) -%}
+<a class="nav-link {{ 'active' if request.endpoint in endpoints else '' }}" href="{{ url }}">{{ icon(icon_name, 18) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | {{ app_short_name }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <script>(function(){try{var t=localStorage.getItem("placementai-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+{% set theme_options = [
+  ('ocean-blue','Ocean Blue','#2563eb','#0891b2'),
+  ('purple','Purple','#7c3aed','#a855f7'),
+  ('emerald-green','Emerald Green','#059669','#10b981'),
+  ('sunset-orange','Sunset Orange','#ea580c','#f59e0b'),
+  ('rose-pink','Rose Pink','#e11d48','#f472b6'),
+  ('midnight-dark','Midnight Dark','#6366f1','#22d3ee'),
+  ('cyan','Cyan','#0891b2','#06b6d4')
+] %}
+<body>
+<div class="bg-particles" aria-hidden="true">
+  <span class="particle blob"></span><span class="particle blob"></span><span class="particle blob"></span>
+  <span class="particle dot"></span><span class="particle dot"></span><span class="particle dot"></span>
+  <span class="particle dot"></span><span class="particle dot"></span><span class="particle dot"></span>
+  <span class="particle dot"></span><span class="particle dot"></span><span class="particle dot"></span>
+  <span class="particle dot"></span>
+</div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="sidebar-brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark">{{ icon('trend', 20) }}</span>
+      <span>{{ app_short_name }}<span class="brand-sub">Placement Intelligence</span></span>
+    </a>
+    {% if current_user and current_user.is_admin %}
+      <div class="nav-section">Administration</div>
+      {{ nav(['admin.dashboard'], 'Dashboard', 'grid', url_for('admin.dashboard')) }}
+      {{ nav(['admin.students','admin.student_detail'], 'Students', 'users', url_for('admin.students')) }}
+      {{ nav(['admin.predictions','admin.prediction_detail'], 'Predictions', 'zap', url_for('admin.predictions')) }}
+      <div class="nav-section">Machine learning</div>
+      {{ nav(['admin.datasets','admin.dataset_detail'], 'Datasets', 'database', url_for('admin.datasets')) }}
+      {{ nav(['admin.models'], 'Models & Metrics', 'cpu', url_for('admin.models')) }}
+      {{ nav(['main.eda'], 'EDA Insights', 'chart', url_for('main.eda')) }}
+    {% else %}
+      <div class="nav-section">Overview</div>
+      {{ nav(['student.dashboard'], 'Dashboard', 'grid', url_for('student.dashboard')) }}
+      {{ nav(['student.profile','student.edit_profile'], 'My Profile', 'user', url_for('student.profile')) }}
+      {{ nav(['chatbot.chat_page'], 'AI Career Assistant', 'chat', url_for('chatbot.chat_page')) }}
+      <div class="nav-section">Placement AI</div>
+      {{ nav(['prediction.index'], 'Run Prediction', 'zap', url_for('prediction.index')) }}
+      {{ nav(['student.history','prediction.detail'], 'Prediction History', 'clock', url_for('student.history')) }}
+      {{ nav(['student.skill_gap'], 'Skill Gap Analysis', 'target', url_for('student.skill_gap')) }}
+      {{ nav(['student.simulator'], 'What-If Simulator', 'sliders', url_for('student.simulator')) }}
+      {{ nav(['student.career_guide'], 'Career Guide', 'briefcase', url_for('student.career_guide')) }}
+      <div class="nav-section">Insights</div>
+      {{ nav(['main.eda'], 'EDA Insights', 'chart', url_for('main.eda')) }}
+      {{ nav(['student.report_latest','student.report'], 'My Report', 'file', url_for('student.report_latest')) }}
+    {% endif %}
+    <div class="sidebar-note"><strong>Demo notice:</strong> the model is trained on a <strong>synthetic</strong> dataset. Predictions are ML estimates for educational use, not guarantees.</div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu">{{ icon('menu', 20) }}</button>
+        <span class="page-title">{% block page_title %}{{ self.title() }}{% endblock %}</span>
+      </div>
+      <div class="topbar-right">
+        {% if current_user %}
+        <div class="theme-picker" id="themePicker">
+          <button class="theme-picker-btn" id="themePickerBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Theme color">
+            <span class="theme-picker-dot"></span>{{ icon('palette', 17) }}
+          </button>
+          <div class="theme-popover" id="themePopover" role="menu" aria-label="Theme color">
+            <div class="theme-popover-title">Theme Color</div>
+            <div class="theme-popover-grid">
+              {% for id, label, c1, c2 in theme_options %}
+              <button type="button" class="theme-chip" data-theme-option="{{ id }}" role="menuitem" title="{{ label }}">
+                <span class="theme-chip-swatch" style="background:linear-gradient(135deg,{{ c1 }},{{ c2 }})"><span class="theme-chip-check">{{ icon('check', 11) }}</span></span>
+                <span class="theme-chip-label">{{ label }}</span>
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div class="avatar">{{ current_user.initials }}</div>
+          <div class="user-meta"><b>{{ current_user.name }}</b><span>{{ 'Administrator' if current_user.is_admin else 'Student' }}</span></div>
+        </div>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline btn-sm" type="submit">{{ icon('logout', 15) }} Logout</button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+    <main class="content">
+      {% include 'partials/_flash.html' %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">{{ app_name }} &middot; Educational project &middot; Synthetic demo data &middot; Predictions are ML estimates, not guarantees.</footer>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+{% block chartjs %}{% endblock %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

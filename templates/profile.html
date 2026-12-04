@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import progress %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My profile</h1><p>Your information is used only to generate your own predictions.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('student.edit_profile') }}">{{ icon('edit', 16) }} Edit profile</a></div>
+</div>
+<div class="card card-pad mb-grid"><div class="completion"><div class="avatar" style="width:56px;height:56px;font-size:1.2rem">{{ current_user.initials }}</div>
+  <div style="flex:1"><div class="flex between small mb-1"><b>{{ current_user.name }}</b><span>Profile completion {{ completion }}%</span></div>{{ progress(completion, 'success' if completion == 100 else '') }}</div></div></div>
+{% macro val(v, suffix='') %}{% if v is none or v == '' %}<span class="muted">Not set</span>{% else %}{{ v }}{{ suffix }}{% endif %}{% endmacro %}
+<div class="grid grid-2">
+  <div class="card card-pad"><h3 class="card-title mb-2">Personal</h3><dl class="kv">
+    <dt>Name</dt><dd>{{ current_user.name }}</dd><dt>Email</dt><dd>{{ current_user.email }}</dd>
+    <dt>Phone</dt><dd>{{ val(profile.phone) }}</dd><dt>Gender</dt><dd>{{ val(profile.gender) }}</dd>
+    <dt>Department</dt><dd>{{ val(profile.department) }}</dd><dt>Graduation year</dt><dd>{{ val(profile.graduation_year) }}</dd></dl></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Academic</h3><dl class="kv">
+    <dt>CGPA</dt><dd>{{ val(profile.cgpa) }}</dd><dt>10th percentage</dt><dd>{{ val(profile.tenth_percentage, '%') }}</dd>
+    <dt>12th percentage</dt><dd>{{ val(profile.twelfth_percentage, '%') }}</dd><dt>Backlogs</dt><dd>{{ val(profile.backlogs) }}</dd>
+    <dt>Attendance</dt><dd>{{ val(profile.attendance, '%') }}</dd></dl></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Skills</h3>
+    {% if skills_list %}<div class="chips mb-2">{% for s in skills_list %}<span class="chip">{{ s }}</span>{% endfor %}</div>{% endif %}
+    <dl class="kv"><dt>Programming</dt><dd>{{ val(profile.programming_rating, '/10') }}</dd><dt>Technical</dt><dd>{{ val(profile.technical_skill, '/10') }}</dd>
+    <dt>Communication</dt><dd>{{ val(profile.communication, '/10') }}</dd><dt>Aptitude</dt><dd>{{ val(profile.aptitude, '/10') }}</dd>
+    <dt>DSA</dt><dd>{{ val(profile.dsa_skill, '/10') }}</dd><dt>Problem solving</dt><dd>{{ val(profile.problem_solving, '/10') }}</dd>
+    <dt>Interview</dt><dd>{{ val(profile.interview_skill, '/10') }}</dd></dl></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Experience</h3><dl class="kv">
+    <dt>Internships</dt><dd>{{ val(profile.internships) }}</dd><dt>Projects</dt><dd>{{ val(profile.projects) }}</dd>
+    <dt>Certifications</dt><dd>{{ val(profile.certifications) }}</dd><dt>Hackathons</dt><dd>{{ val(profile.hackathons) }}</dd>
+    <dt>Work experience</dt><dd>{{ val(profile.work_experience_months, ' months') }}</dd></dl></div>
+</div>
+{% endblock %}

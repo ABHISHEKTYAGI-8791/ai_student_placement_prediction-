@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge, empty %}
+{% block title %}Predictions{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>All predictions</h1><p>Every prediction run by every student.</p></div></div>
+<form method="get" class="card card-pad mb-grid"><div class="flex gap-2 wrap">
+  <input class="input" style="flex:1;min-width:200px" name="q" value="{{ q }}" placeholder="Search by student name or email...">
+  <select class="select" name="status" style="max-width:180px"><option value="all" {{ 'selected' if status=='all' }}>All statuses</option><option value="placed" {{ 'selected' if status=='placed' }}>Likely placed</option><option value="not_placed" {{ 'selected' if status=='not_placed' }}>Likely not placed</option></select>
+  <button class="btn btn-primary" type="submit">{{ icon('search', 16) }} Filter</button>{% if q or status != 'all' %}<a class="btn btn-outline" href="{{ url_for('admin.predictions') }}">Clear</a>{% endif %}</div></form>
+{% if not rows %}
+{% call empty('zap', 'No predictions found', 'No predictions match your filters.') %}{% endcall %}
+{% else %}
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Student</th><th>Status</th><th>Probability</th><th>Risk</th><th>Model</th><th>Date</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.user.name if r.user else 'Unknown' }}</td><td>{{ status_badge(r.p.predicted_placed) }}</td>
+    <td class="num">{{ '%.1f'|format(r.p.probability) }}%</td><td>{{ risk_badge(r.p.risk_level) }}</td><td class="small">{{ r.p.model_name }}</td><td class="small muted">{{ r.p.created_at|dateshort }}</td>
+    <td class="text-right"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.prediction_detail', prediction_id=r.p.id) }}">View</a></td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

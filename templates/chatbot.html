@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}AI Career Assistant{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>AI Career Assistant</h1><p>Ask about your placement chances, weak areas, or get a study plan - personalised to your own profile.</p></div>
+</div>
+
+{% if not ai_ready %}
+<div class="notice mb-3">{{ icon('alert', 18) }}<span><b>The AI Career Assistant is not configured yet.</b> Set <code>GEMINI_API_KEY</code> in the project's root <code>.env</code> file and restart the server. The chat box remains available and will show a setup error until a key is configured.</span></div>
+{% else %}
+<div class="notice mb-3">{{ icon('info', 18) }}<span>Answers use your own profile and latest prediction. They are AI-generated guidance based on a synthetic demo dataset - not a guarantee of any real placement outcome.</span></div>
+{% endif %}
+
+<div class="chat-shell">
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg assistant">
+      <div class="chat-avatar">{{ icon('chat', 15) }}</div>
+      <div class="chat-bubble">Hi {{ current_user.name.split()[0] }}! I'm your AI Career Assistant. Ask me anything about your placement prediction, skill gaps, or how to improve your chances - I'll use your own profile data to help.</div>
+    </div>
+  </div>
+  <div class="chat-suggestions" id="chatSuggestions">
+    {% for q in suggestions %}<button class="chat-suggest-btn" type="button" data-question="{{ q }}">{{ q }}</button>{% endfor %}
+  </div>
+  <form class="chat-input-row" id="chatForm">
+    <textarea id="chatInput" rows="1" placeholder="Type your question..." maxlength="2000" required></textarea>
+    <button class="btn btn-primary chat-send-btn" type="submit" id="chatSend">{{ icon('zap', 16) }} Send</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var messages = document.getElementById("chatMessages"), form = document.getElementById("chatForm"),
+      input = document.getElementById("chatInput"), sendBtn = document.getElementById("chatSend"),
+      suggestions = document.getElementById("chatSuggestions");
+  var history = [];   // {role, content} - kept in the browser only, not stored server-side
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+
+  function addMessage(role, text) {
+    var row = document.createElement("div");
+    row.className = "chat-msg " + role;
+    var initials = role === "user" ? "{{ current_user.initials }}" : "";
+    row.innerHTML = '<div class="chat-avatar">' + (role === "user" ? initials : '{{ icon("chat", 15)|e }}') + '</div>' +
+                    '<div class="chat-bubble">' + escapeHtml(text) + '</div>';
+    messages.appendChild(row);
+    messages.scrollTop = messages.scrollHeight;
+    return row;
+  }
+
+  function addTyping() {
+    var row = document.createElement("div");
+    row.className = "chat-msg assistant";
+    row.id = "typingRow";
+    row.innerHTML = '<div class="chat-avatar">{{ icon("chat", 15)|e }}</div><div class="chat-bubble"><span class="chat-typing"><span></span><span></span><span></span></span></div>';
+    messages.appendChild(row);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function removeTyping() {
+    var row = document.getElementById("typingRow");
+    if (row) row.remove();
+  }
+
+  function send(text) {
+    text = text.trim();
+    if (!text) return;
+    addMessage("user", text);
+    var previousHistory = history.slice();
+    input.value = ""; input.style.height = "auto";
+    sendBtn.disabled = true; input.disabled = true;
+    addTyping();
+
+    fetch("{{ url_for('chatbot.api_chat') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+      body: JSON.stringify({ message: text, history: previousHistory })
+    }).then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+      .then(function (res) {
+        removeTyping();
+        if (!res.ok) {
+          addMessage("error", res.body.error || "Something went wrong. Please try again.");
+          return;
+        }
+        addMessage("assistant", res.body.reply);
+        history.push({ role: "user", content: text });
+        history.push({ role: "assistant", content: res.body.reply });
+        if (history.length > 16) history = history.slice(-16);
+      })
+      .catch(function () {
+        removeTyping();
+        addMessage("error", "Network error. Please check your connection and try again.");
+      })
+      .finally(function () {
+        sendBtn.disabled = false; input.disabled = false; input.focus();
+      });
+  }
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
+  });
+  input.addEventListener("input", function () { input.style.height = "auto"; input.style.height = Math.min(120, input.scrollHeight) + "px"; });
+
+  suggestions.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-question]");
+    if (btn) send(btn.getAttribute("data-question"));
+  });
+})();
+</script>
+{% endblock %}

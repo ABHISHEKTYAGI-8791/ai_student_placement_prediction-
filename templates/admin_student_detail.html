@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge, progress %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ student.name }}</h1><p>{{ student.email }} &middot; Registered {{ student.created_at|dateshort }}</p></div>
+  <div class="page-actions"><a class="btn btn-outline" href="{{ url_for('admin.students') }}">{{ icon('arrow', 16) }} Back to students</a></div></div>
+{% if profile %}
+<div class="grid grid-4 mb-grid">
+  <div class="card kpi"><span>CGPA</span><b>{{ profile.cgpa|num(2) if profile.cgpa is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Projects</span><b>{{ profile.projects if profile.projects is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Internships</span><b>{{ profile.internships if profile.internships is not none else '-' }}</b></div>
+  <div class="card kpi"><span>Completion</span><b>{{ completion }}%</b></div>
+</div>
+<div class="grid grid-2 mb-grid">
+  <div class="card card-pad"><h3 class="card-title mb-2">Academic</h3><dl class="kv">
+    <dt>10th %</dt><dd>{{ profile.tenth_percentage if profile.tenth_percentage is not none else '-' }}</dd>
+    <dt>12th %</dt><dd>{{ profile.twelfth_percentage if profile.twelfth_percentage is not none else '-' }}</dd>
+    <dt>Backlogs</dt><dd>{{ profile.backlogs if profile.backlogs is not none else '-' }}</dd><dt>Attendance</dt><dd>{{ profile.attendance if profile.attendance is not none else '-' }}</dd>
+    <dt>Department</dt><dd>{{ profile.department or '-' }}</dd><dt>Graduation year</dt><dd>{{ profile.graduation_year or '-' }}</dd></dl></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Skills</h3><dl class="kv">
+    <dt>Technical</dt><dd>{{ profile.technical_skill if profile.technical_skill is not none else '-' }}</dd>
+    <dt>DSA</dt><dd>{{ profile.dsa_skill if profile.dsa_skill is not none else '-' }}</dd>
+    <dt>Communication</dt><dd>{{ profile.communication if profile.communication is not none else '-' }}</dd>
+    <dt>Aptitude</dt><dd>{{ profile.aptitude if profile.aptitude is not none else '-' }}</dd>
+    <dt>Problem solving</dt><dd>{{ profile.problem_solving if profile.problem_solving is not none else '-' }}</dd>
+    <dt>Interview</dt><dd>{{ profile.interview_skill if profile.interview_skill is not none else '-' }}</dd></dl></div>
+</div>
+{% else %}<p class="muted">No profile created yet.</p>{% endif %}
+<div class="card"><div class="card-head" style="padding:1.1rem 1.25rem 0"><h3 class="card-title">Prediction history</h3></div>
+<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Status</th><th>Probability</th><th>Risk</th><th></th></tr></thead>
+<tbody>{% for p in predictions %}<tr><td>{{ p.created_at|datefmt }}</td><td>{{ status_badge(p.predicted_placed) }}</td><td class="num">{{ '%.1f'|format(p.probability) }}%</td><td>{{ risk_badge(p.risk_level) }}</td>
+<td class="text-right"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.prediction_detail', prediction_id=p.id) }}">View</a></td></tr>
+{% else %}<tr><td colspan="5" class="text-center muted">No predictions yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

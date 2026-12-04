@@ -1,0 +1,35 @@
+{% extends 'auth_base.html' %}
+{% block title %}Admin Login{% endblock %}
+{% block body %}
+<div class="auth-layout">
+  <section class="auth-side admin">
+    <a class="flex center-y gap-2" href="{{ url_for('main.index') }}" style="color:#fff;font-weight:800;font-size:1.2rem"><span class="brand-mark">{{ icon('shield', 20) }}</span> {{ app_short_name }} Admin</a>
+    <h1>Administrator console</h1>
+    <p>Manage students, datasets and machine-learning models.</p>
+    <ul>
+      <li>{{ icon('database', 20) }} Upload and validate CSV datasets</li>
+      <li>{{ icon('cpu', 20) }} Retrain and compare four ML models</li>
+      <li>{{ icon('users', 20) }} Review students and predictions</li>
+    </ul>
+  </section>
+  <section class="auth-main">
+    <div class="auth-card">
+      {% include 'partials/_flash.html' %}
+      <div class="card card-pad">
+        <h2>Admin sign in</h2>
+        <p class="muted mb-2">Restricted area. Student accounts cannot sign in here.</p>
+        <form method="post" novalidate data-loading="Signing in...">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field mb-2"><label for="email">Admin email</label>
+            <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="username" required autofocus></div>
+          <div class="field mb-2"><label for="password">Password</label>
+            <div class="input-group"><input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+            <button class="toggle" type="button" data-toggle-password="password">Show</button></div></div>
+          <button class="btn btn-primary btn-block" type="submit">Sign in as admin</button>
+        </form>
+        <p class="small muted mt-2 text-center"><a href="{{ url_for('auth.login') }}">Student login</a> &middot; <a href="{{ url_for('main.index') }}">Home</a></p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

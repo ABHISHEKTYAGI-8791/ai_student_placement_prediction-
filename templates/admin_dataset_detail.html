@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty %}
+{% block title %}{{ dataset.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ dataset.name }}</h1><p>Uploaded {{ dataset.uploaded_at|datefmt }} &middot; {{ dataset.original_filename }}</p></div>
+  <div class="page-actions"><a class="btn btn-outline" href="{{ url_for('admin.datasets') }}">{{ icon('arrow', 16) }} Back</a>
+  <form method="post" action="{{ url_for('admin.train_dataset', dataset_id=dataset.id) }}" data-confirm="Train all 4 models on '{{ dataset.name }}'? This becomes the active dataset." data-loading="Training models...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">{{ icon('cpu', 16) }} Train model on this dataset</button></form></div></div>
+
+{% if error %}
+{% call empty('alert', 'Could not read dataset', error) %}{% endcall %}
+{% else %}
+<div class="grid grid-4 mb-grid">
+  <div class="card kpi"><span>Rows</span><b>{{ report.n_rows }}</b></div>
+  <div class="card kpi"><span>Columns</span><b>{{ report.n_cols }}</b></div>
+  <div class="card kpi"><span>Missing cells</span><b>{{ report.n_missing_cells }}</b></div>
+  <div class="card kpi"><span>Duplicate rows</span><b>{{ report.n_duplicates }}</b></div>
+</div>
+{% if report.class_counts %}<div class="card card-pad mb-grid"><b>Class balance:</b> Placed {{ report.class_counts.placed }} &middot; Not placed {{ report.class_counts.not_placed }}</div>{% endif %}
+{% if report.errors %}<div class="alert alert-danger mb-grid"><span>{{ icon('alert', 18) }}</span><div class="alert-body"><b>Validation errors</b><ul>{% for e in report.errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+{% if report.warnings %}<div class="alert alert-warning mb-grid"><span>{{ icon('info', 18) }}</span><div class="alert-body"><b>Warnings</b><ul>{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div></div>{% endif %}
+
+<div class="card card-pad mb-grid"><h3 class="card-title mb-2">Preview (first 10 rows)</h3>
+<div class="table-wrap"><table class="table compact"><thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+
+<div class="card card-pad"><h3 class="card-title mb-2">Column statistics</h3>
+<div class="table-wrap"><table class="table compact"><thead><tr><th>Column</th><th class="num">Count</th><th class="num">Mean</th><th class="num">Std</th><th class="num">Min</th><th class="num">25%</th><th class="num">Median</th><th class="num">75%</th><th class="num">Max</th></tr></thead>
+<tbody>{% for s in stats %}<tr><td>{{ s.column }}</td><td class="num">{{ s.count }}</td><td class="num">{{ s.mean }}</td><td class="num">{{ s.std }}</td><td class="num">{{ s.min }}</td><td class="num">{{ s.q25 }}</td><td class="num">{{ s.median }}</td><td class="num">{{ s.q75 }}</td><td class="num">{{ s.max }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

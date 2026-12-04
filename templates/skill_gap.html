@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import empty %}
+{% block title %}Skill Gap Analysis{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Skill gap analysis</h1><p>Your current level vs. the typical level of placed students.</p></div></div>
+{% if missing %}
+{% call empty('target', 'Add your skill ratings', 'Fill in these fields in your profile to see your skill gap: ' ~ missing|join(', ') ~ '.') %}
+<a class="btn btn-primary" href="{{ url_for('student.edit_profile') }}">Complete profile</a>{% endcall %}
+{% else %}
+<div class="grid grid-main">
+  <div class="card card-pad">
+    <div class="card-head"><h3 class="card-title">Current vs target</h3><span class="badge badge-primary">Skill score {{ score }}/100</span></div>
+    {% for s in analysis.skills %}
+    <div class="skill-row">
+      <div><b>{{ s.name }}</b><div class="xs muted">Target: {{ s.target }}/10</div></div>
+      <div class="gap-track"><div class="gap-fill" style="width:{{ s.percent }}%"></div><div class="gap-target" style="left:{{ (s.target/10*100)|round(1) }}%"></div></div>
+      <div class="text-right"><span class="badge {{ 'badge-success' if s.status=='On target' else ('badge-warning' if s.status=='Close' else 'badge-danger') }}">{{ s.current }}/10</span></div>
+    </div>
+    {% endfor %}
+    {% if placed_dataset %}<p class="xs muted mt-2">Targets are the 75th percentile level among placed students in the training dataset.</p>{% endif %}
+  </div>
+  <div class="card card-pad">
+    <h3 class="card-title mb-2">Top 3 areas to improve</h3>
+    {% if analysis.top_gaps %}
+    <div class="grid" style="gap:.7rem">{% for g in analysis.top_gaps %}
+      <div class="top-gap"><div class="rank">{{ loop.index }}</div><div><b>{{ g.name }}</b><div class="small muted">Currently {{ g.current }}/10 &middot; target {{ g.target }}/10 &middot; gap {{ g.gap }}</div></div></div>
+    {% endfor %}</div>
+    {% else %}<p class="muted small">You're already at or above target on every tracked skill. Great work!</p>{% endif %}
+    <a class="btn btn-primary btn-block mt-3" href="{{ url_for('student.career_guide') }}">{{ icon('briefcase', 16) }} See recommendations</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

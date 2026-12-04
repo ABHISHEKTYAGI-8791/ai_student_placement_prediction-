@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import status_badge, risk_badge %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Admin dashboard</h1><p>System-wide overview of students, predictions and models.</p></div>
+  <div class="page-actions"><a class="btn btn-outline" href="{{ url_for('admin.datasets') }}">{{ icon('database', 16) }} Datasets</a><a class="btn btn-primary" href="{{ url_for('admin.models') }}">{{ icon('cpu', 16) }} Models</a></div></div>
+
+<div class="grid grid-4 mb-grid">
+  <div class="card stat hover"><div class="stat-icon tone-primary">{{ icon('users', 22) }}</div><div><div class="stat-label">Total students</div><div class="stat-value">{{ kpis.students }}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon tone-info">{{ icon('zap', 22) }}</div><div><div class="stat-label">Total predictions</div><div class="stat-value">{{ kpis.predictions }}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon tone-warning">{{ icon('target', 22) }}</div><div><div class="stat-label">Average CGPA</div><div class="stat-value">{{ kpis.avg_cgpa or '-' }}</div></div></div>
+  <div class="card stat hover"><div class="stat-icon tone-success">{{ icon('trend', 22) }}</div><div><div class="stat-label">Avg placement probability</div><div class="stat-value">{{ kpis.avg_probability ~ '%' if kpis.avg_probability is not none else '-' }}</div></div></div>
+</div>
+<div class="grid grid-2 mb-grid">
+  <div class="card kpi"><span>Predicted placed</span><b style="color:var(--success)">{{ kpis.placed }}</b></div>
+  <div class="card kpi"><span>Predicted not placed</span><b style="color:var(--danger)">{{ kpis.not_placed }}</b></div>
+</div>
+
+<div class="grid grid-2 mb-grid">
+  <div class="card card-pad"><h3 class="card-title mb-2">Predicted outcome</h3><div class="chart-box sm"><canvas id="outcomeChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Probability distribution</h3><div class="chart-box sm"><canvas id="bucketChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Average CGPA by department</h3><div class="chart-box sm"><canvas id="deptChart"></canvas></div></div>
+  <div class="card card-pad"><h3 class="card-title mb-2">Model comparison (latest run)</h3>
+    {% if charts.models.labels %}<div class="chart-box sm"><canvas id="modelChart"></canvas></div>
+    {% else %}<div class="empty-state" style="padding:1.5rem 0"><p>No trained models yet.</p><a class="btn btn-primary btn-sm" href="{{ url_for('admin.datasets') }}">Train a model</a></div>{% endif %}</div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head" style="padding:1.1rem 1.25rem 0"><h3 class="card-title">Recent predictions</h3><a class="small" href="{{ url_for('admin.predictions') }}">View all &rarr;</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Student</th><th>Status</th><th>Probability</th><th>Date</th></tr></thead>
+    <tbody>{% for r in recent %}<tr><td>{{ r.user.name if r.user else 'Unknown' }}</td><td>{{ status_badge(r.p.predicted_placed) }}</td><td class="num">{{ '%.1f'|format(r.p.probability) }}%</td><td class="small muted">{{ r.p.created_at|dateshort }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-center muted">No predictions yet.</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="card card-pad">
+    <h3 class="card-title mb-2">Dataset &amp; model status</h3>
+    {% if dataset %}<dl class="kv"><dt>Active dataset</dt><dd>{{ dataset.name }}</dd><dt>Rows</dt><dd>{{ dataset.n_rows }}</dd>
+      <dt>Active model</dt><dd>{{ active_eval.model_name if active_eval else '-' }}</dd>
+      <dt>Test accuracy</dt><dd>{{ '%.1f'|format(active_eval.accuracy * 100) ~ '%' if active_eval else '-' }}</dd>
+      <dt>Cross-val F1</dt><dd>{{ '%.1f'|format(active_eval.cv_f1_mean * 100) ~ '%' if active_eval else '-' }}</dd></dl>
+    {% else %}<p class="muted small">No dataset registered yet.</p>{% endif %}
+    <a class="btn btn-outline btn-block mt-2" href="{{ url_for('admin.models') }}">Manage models</a>
+  </div>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ chartjs_src }}"></script>{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var C = PA.C;
+  PA.doughnut("outcomeChart", ["Placed", "Not placed"], {{ charts.outcome|tojson }}, [C.success, C.danger]);
+  PA.bar("bucketChart", {{ charts.buckets.labels|tojson }}, [{ label: "Students", data: {{ charts.buckets['values']|tojson }}, backgroundColor: C.primary }]);
+  {% if charts.departments.labels %}PA.bar("deptChart", {{ charts.departments.labels|tojson }}, [{ label: "Avg CGPA", data: {{ charts.departments['values']|tojson }}, backgroundColor: C.accent }], { max: 10 });
+  {% else %}PA.emptyNote("deptChart", "No department data yet.");{% endif %}
+  {% if charts.models.labels %}PA.bar("modelChart", {{ charts.models.labels|tojson }}, [
+    { label: "Accuracy", data: {{ charts.models.accuracy|tojson }}, backgroundColor: C.primary },
+    { label: "F1 Score", data: {{ charts.models.f1|tojson }}, backgroundColor: C.accent }], { max: 100 });{% endif %}
+})();
+</script>
+{% endblock %}

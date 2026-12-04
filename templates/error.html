@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="empty-state card card-pad" style="max-width:560px;margin:3rem auto">
+  <div class="empty-icon">{{ icon('alert', 28) }}</div>
+  <h3>{{ code }} &middot; {{ title }}</h3>
+  <p>{{ message }}</p>
+  <div class="flex gap-2 wrap" style="justify-content:center">
+    {% if current_user %}<a class="btn btn-primary" href="{{ url_for('admin.dashboard' if current_user.is_admin else 'student.dashboard') }}">Go to dashboard</a>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('auth.login') }}">Go to login</a>{% endif %}
+    <a class="btn btn-outline" href="{{ url_for('main.index') }}">Home</a>
+  </div>
+</div>
+{% endblock %}
